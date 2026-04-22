@@ -62,12 +62,14 @@
 		measureFontPx = fittedFontPx;
 	}
 
-	async function enterEditMode() {
+	async function enterEditMode(placeCaretAtEnd: boolean) {
 		if (isEditing) return;
 		isEditing = true;
 		await tick();
 		editorEl?.focus();
-		if (editorEl) editorEl.setSelectionRange(editorEl.value.length, editorEl.value.length);
+		if (placeCaretAtEnd && editorEl) {
+			editorEl.setSelectionRange(editorEl.value.length, editorEl.value.length);
+		}
 		scheduleFit();
 	}
 
@@ -78,13 +80,14 @@
 		scheduleFit();
 	}
 
-	function handleViewportClick() {
+	function handleViewportClick(event: MouseEvent) {
 		if (isEditing) {
 			exitEditMode();
 			return;
 		}
 
-		void enterEditMode();
+		const clickedEditor = event.target === editorEl;
+		void enterEditMode(!clickedEditor);
 	}
 
 	function handleEditorKeydown(event: KeyboardEvent) {
@@ -97,7 +100,12 @@
 	function handleViewportKeydown(event: KeyboardEvent) {
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			handleViewportClick();
+			if (isEditing) {
+				exitEditMode();
+				return;
+			}
+
+			void enterEditMode(true);
 			return;
 		}
 
@@ -231,7 +239,6 @@
 
 	.text-surface.is-display {
 		caret-color: transparent;
-		pointer-events: none;
 	}
 
 	.measure {
