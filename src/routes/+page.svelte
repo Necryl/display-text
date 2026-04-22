@@ -12,6 +12,7 @@
 	let fittedFontPx = $state(64);
 	let measureWidthPx = $state(0);
 	let measureFontPx = $state(MIN_FONT_PX);
+	let verticalPadPx = $state(0);
 	let renderText = $derived(text.length > 0 ? text : SAMPLE_TEXT);
 
 	let viewportEl = $state<HTMLDivElement | null>(null);
@@ -60,6 +61,10 @@
 
 		fittedFontPx = Math.max(MIN_FONT_PX, Math.floor(low));
 		measureFontPx = fittedFontPx;
+		flushSync();
+
+		const contentHeight = measureEl.scrollHeight;
+		verticalPadPx = Math.max(0, Math.floor((availableHeight - contentHeight) / 2));
 	}
 
 	async function enterEditMode(placeCaretAtEnd: boolean) {
@@ -70,14 +75,12 @@
 		if (placeCaretAtEnd && editorEl) {
 			editorEl.setSelectionRange(editorEl.value.length, editorEl.value.length);
 		}
-		scheduleFit();
 	}
 
 	function exitEditMode() {
 		if (!isEditing) return;
 		isEditing = false;
 		editorEl?.blur();
-		scheduleFit();
 	}
 
 	function handleViewportClick(event: MouseEvent) {
@@ -181,6 +184,8 @@
 			onkeydown={handleEditorKeydown}
 			oninput={handleTextInput}
 			style:font-size={`${fittedFontPx}px`}
+			style:padding-top={`${verticalPadPx}px`}
+			style:padding-bottom={`${verticalPadPx}px`}
 		></textarea>
 	</div>
 
@@ -220,7 +225,7 @@
 		width: 100%;
 		height: 100%;
 		margin: 0;
-		padding: 0;
+		padding-inline: 0;
 		display: block;
 		resize: none;
 		overflow: hidden;
