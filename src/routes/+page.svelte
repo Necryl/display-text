@@ -33,8 +33,9 @@
 	function fitFontSize() {
 		if (!fitBoxEl || !measureEl) return;
 
-		const availableWidth = fitBoxEl.clientWidth;
-		const availableHeight = fitBoxEl.clientHeight;
+		const fitTarget = editorEl ?? fitBoxEl;
+		const availableWidth = fitTarget.clientWidth;
+		const availableHeight = fitTarget.clientHeight;
 		if (availableWidth <= 0 || availableHeight <= 0) return;
 
 		measureWidthPx = availableWidth;
@@ -73,6 +74,7 @@
 	function exitEditMode() {
 		if (!isEditing) return;
 		isEditing = false;
+		editorEl?.blur();
 		scheduleFit();
 	}
 
@@ -106,7 +108,9 @@
 	}
 
 	function handleTextInput() {
-		scheduleFit();
+		void tick().then(() => {
+			scheduleFit();
+		});
 	}
 
 	$effect(() => {
@@ -153,26 +157,24 @@
 >
 	<div class="fit-box" bind:this={fitBoxEl} aria-hidden="true"></div>
 
-	{#if isEditing}
-		<div class="editor-frame">
-			<textarea
-				bind:this={editorEl}
-				bind:value={text}
-				autocapitalize="off"
-				autocomplete="off"
-				spellcheck="false"
-				class="text-surface"
-				onclick={(event) => event.stopPropagation()}
-				onkeydown={handleEditorKeydown}
-				oninput={handleTextInput}
-				style:font-size={`${fittedFontPx}px`}
-			></textarea>
-		</div>
-	{:else}
-		<div class="display-frame" style:font-size={`${fittedFontPx}px`}>
-			{text}
-		</div>
-	{/if}
+	<div class="editor-frame">
+		<textarea
+			bind:this={editorEl}
+			bind:value={text}
+			autocapitalize="off"
+			autocomplete="off"
+			spellcheck="false"
+			class="text-surface"
+			class:is-display={!isEditing}
+			onclick={(event) => {
+				if (!isEditing) return;
+				event.stopPropagation();
+			}}
+			onkeydown={handleEditorKeydown}
+			oninput={handleTextInput}
+			style:font-size={`${fittedFontPx}px`}
+		></textarea>
+	</div>
 
 	<div
 		class="measure"
@@ -197,23 +199,9 @@
 	}
 
 	.fit-box,
-	.display-frame,
 	.editor-frame {
 		position: absolute;
 		inset: clamp(14px, 3.5vw, 28px);
-	}
-
-	.display-frame {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		text-align: center;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-		word-break: break-word;
-		line-height: 1.04;
-		font-family: ui-sans-serif, system-ui, sans-serif;
-		font-weight: 700;
 	}
 
 	.editor-frame {
@@ -225,7 +213,9 @@
 		height: 100%;
 		margin: 0;
 		padding: 0;
+		display: block;
 		resize: none;
+		overflow: hidden;
 		border: 0;
 		outline: none;
 		background: #000;
@@ -237,6 +227,11 @@
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 		word-break: break-word;
+	}
+
+	.text-surface.is-display {
+		caret-color: transparent;
+		pointer-events: none;
 	}
 
 	.measure {
