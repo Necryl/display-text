@@ -101,20 +101,18 @@
 	}
 
 	function handleViewportKeydown(event: KeyboardEvent) {
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			if (isEditing) {
+		if (isEditing) {
+			if (event.key === 'Escape') {
+				event.preventDefault();
 				exitEditMode();
-				return;
 			}
-
-			void enterEditMode(true);
 			return;
 		}
 
-		if (event.key === 'Escape' && isEditing) {
+		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			exitEditMode();
+			void enterEditMode(true);
+			return;
 		}
 	}
 
